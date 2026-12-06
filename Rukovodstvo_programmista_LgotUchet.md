@@ -3,7 +3,7 @@
 **БУ «Мегионский политехнический колледж»**  
 **Мегион, 2026**
 
-> Иллюстрации (`architecture.png`, `erd.png`, `auth.png`) находятся в корне репозитория рядом с этим Markdown-файлом.
+> Иллюстрации находятся в корне репозитория рядом с этим Markdown-файлом: `architecture.png`, `erd.png`, `auth.png`.
 
 # АННОТАЦИЯ
 
@@ -65,13 +65,6 @@
 
 Система построена по клиент-серверной схеме. Настольный клиент отвечает за отображение форм и взаимодействие с пользователем. Сервер FastAPI принимает запросы, проверяет сеанс и полномочия, выполняет бизнес-правила и обращается к базе данных. Клиент и сервер обмениваются структурированными данными.
 
-```mermaid
-flowchart LR
-    A["Клиентское приложение<br/>app.py / PyQt5"] <-->|"HTTP(S) + JSON"| B["Сервер приложения<br/>server.py / FastAPI + Uvicorn"]
-    B <--> C[("PostgreSQL<br/>сетевой режим")]
-    B <--> D[("SQLite<br/>демонстрационный режим")]
-```
-
 ![Рисунок 1 — Архитектура программного модуля «ЛьготУчёт»](architecture.png)
 
 **Рисунок 1 — Архитектура программного модуля «ЛьготУчёт»**
@@ -107,59 +100,6 @@ flowchart LR
 # 5. СТРУКТУРА БАЗЫ ДАННЫХ
 
 В database.py описана схема из восьми таблиц. Тип первичного ключа id зависит от СУБД: BIGSERIAL PRIMARY KEY для PostgreSQL и INTEGER PRIMARY KEY для SQLite. Для PostgreSQL параметрические маркеры ? преобразуются в %s.
-
-```mermaid
-erDiagram
-    GROUPS ||--o{ STUDENTS : contains
-    STUDENTS ||--o{ STUDENT_DOCUMENTS : has
-    DOCUMENT_TYPES ||--o{ STUDENT_DOCUMENTS : defines
-    USERS ||--o{ SESSIONS : opens
-    GROUPS ||--o{ USERS : assigned_to
-    GROUPS {
-      int id PK
-      string name
-      int course
-      int duration
-      int next_id FK
-    }
-    STUDENTS {
-      int id PK
-      int group_id FK
-      string full_name
-      date birth_date
-      int version
-    }
-    DOCUMENT_TYPES {
-      string code PK
-      string title
-    }
-    STUDENT_DOCUMENTS {
-      int student_id PK, FK
-      string code PK, FK
-    }
-    USERS {
-      int id PK
-      string username
-      string role
-      string password_hash
-    }
-    SESSIONS {
-      string token_hash PK
-      int user_id FK
-      datetime expires
-    }
-    AUDIT {
-      int id PK
-      datetime happened_at
-      string actor
-      string action
-    }
-    LOGIN_ATTEMPTS {
-      string username PK
-      int count
-      datetime blocked_until
-    }
-```
 
 ![Рисунок 2 — Логическая схема основных таблиц базы данных](erd.png)
 
@@ -201,15 +141,6 @@ erDiagram
 ## 6.1. Аутентификация пользователя
 
 Клиент отправляет логин и пароль на POST /login. Сервер нормализует логин, проверяет блокировку, сверяет пароль с хешем, а при успешном входе создаёт случайный токен сеанса. В базе хранится SHA-256-хеш токена; клиент использует исходный токен в заголовке Authorization: Bearer.
-
-```mermaid
-flowchart TD
-    A["Пользователь вводит логин и пароль"] --> B["Клиент отправляет POST /login"]
-    B --> C["Сервер проверяет учётную запись"]
-    C --> D["Создаётся сеанс; клиент получает токен"]
-    D --> E["Последующие запросы передают Bearer-токен"]
-    C -. "3 ошибки: блокировка на 12 часов" .-> F["Счётчик неудачных попыток"]
-```
 
 ![Рисунок 3 — Последовательность аутентификации](auth.png)
 
